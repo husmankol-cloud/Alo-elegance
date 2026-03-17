@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order | Alo Elegance</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header class="navbar">
+    <div class="logo">Alo Elegance</div>
+    <nav>
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('gallery') }}">Gallery</a>
+        <a href="{{ url_for('submit_style') }}">Submit Style</a>
+    </nav>
+</header>
+
+<section class="form-section">
+    <h2>Place an Order</h2>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <p style="color:gold; text-align:center;">{{ messages[0] }}</p>
+      {% endif %}
+    {% endwith %}
+    <form action="{{ url_for('order') }}" method="POST" class="order-form">
+        <input type="text" name="name" placeholder="Your Name" required>
+        <input type="email" name="email" placeholder="Your Email" required>
+        <select name="dress" required>
+            <option value="" disabled selected>Select Dress</option>
+            {% for dress in dresses %}
+            <option value="{{ dress.caption }}">{{ dress.caption }}</option>
+            {% endfor %}
+        </select>
+        <input type="number" name="quantity" placeholder="Quantity" min="1" required>
+        <button type="submit">Place Order</button>
+    </form>
+</section>
+
+</body>
+</html>

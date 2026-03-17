@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upload Dress</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<h2>Upload a Dress (Image or Video)</h2>
+<form method="POST" enctype="multipart/form-data">
+    <input type="file" name="file" required>
+    <input type="text" name="caption" placeholder="Caption">
+    <button type="submit">Upload</button>
+</form>
+<a href="{{ url_for('index') }}">Back to Home</a>
+</body>
+</html>

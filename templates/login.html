@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Login | Alo Elegance</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+body {background:#111; color:white; font-family: Arial, sans-serif; display:flex; justify-content:center; align-items:center; height:100vh;}
+.login-container {background:#222; padding:40px; border-radius:10px; width:300px; text-align:center;}
+input {width:100%; padding:10px; margin:10px 0; border-radius:5px; border:none;}
+button {width:100%; padding:10px; background:gold; color:#111; font-weight:bold; border:none; border-radius:5px; cursor:pointer;}
+button:hover {background:#fff;}
+.toggle-password {color:gold; cursor:pointer; font-size:14px; margin-top:-10px; display:block; text-align:right;}
+</style>
+</head>
+<body>
+
+<div class="login-container">
+<h2>Admin Login</h2>
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    <p style="color:red;">{{ messages[0] }}</p>
+  {% endif %}
+{% endwith %}
+<form action="{{ url_for('login') }}" method="POST">
+    <input type="text" name="username" placeholder="Username" required>
+    <input type="password" name="password" placeholder="Password" id="password" required>
+    <span class="toggle-password" onclick="togglePassword()">Show Password</span>
+    <button type="submit">Login</button>
+</form>
+</div>
+
+<script>
+function togglePassword() {
+    const pass = document.getElementById('password');
+    if(pass.type === 'password'){ pass.type = 'text'; }
+    else { pass.type = 'password'; }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard | Alo Elegance</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<style>
+body{background:#111;color:#fff;}
+.container{width:90%;margin:auto;padding:20px;}
+h2{margin-bottom:20px;color:gold;}
+table{width:100%;border-collapse:collapse;margin-bottom:30px;}
+th,td{border:1px solid #444;padding:10px;text-align:left;}
+th{background:#222;color:gold;}
+tr:nth-child(even){background:#222;}
+form{margin-bottom:30px;}
+input, select{padding:10px;margin:5px 0;border:none;border-radius:5px;width:100%;}
+button{padding:10px;background:gold;color:#111;border:none;border-radius:5px;cursor:pointer;}
+button:hover{background:#fff;}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h2>Upload New Dress / Video</h2>
+<form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data">
+    <input type="file" name="file" required>
+    <input type="text" name="caption" placeholder="Caption / Name" required>
+    <button type="submit">Upload</button>
+</form>
+
+<h2>Gallery Items</h2>
+<table>
+<tr><th>ID</th><th>Preview</th><th>Caption</th><th>Action</th></tr>
+{% for dress in dresses %}
+<tr>
+<td>{{ dress.id }}</td>
+<td>
+{% if dress.image.endswith('.mp4') or dress.image.endswith('.mov') %}
+<video width="150" controls>
+    <source src="{{ url_for('static', filename='images/' + dress.image) }}">
+</video>
+{% else %}
+<img src="{{ url_for('static', filename='images/' + dress.image) }}" width="150">
+{% endif %}
+</td>
+<td>{{ dress.caption }}</td>
+<td>
+<form action="{{ url_for('delete_dress', id=dress.id) }}" method="POST" onsubmit="return confirm('Delete this item?');">
+<button type="submit">Delete</button>
+</form>
+</td>
+</tr>
+{% endfor %}
+</table>
+
+<h2>Orders</h2>
+<table>
+<tr><th>ID</th><th>Name</th><th>Email</th><th>Dress</th><th>Quantity</th></tr>
+{% for order in orders %}
+<tr>
+<td>{{ order.id }}</td>
+<td>{{ order.name }}</td>
+<td>{{ order.email }}</td>
+<td>{{ order.dress }}</td>
+<td>{{ order.quantity }}</td>
+</tr>
+{% endfor %}
+</table>
+
+<h2>Submitted Styles</h2>
+<table>
+<tr><th>ID</th><th>Name</th><th>Email</th><th>Description</th><th>File</th></tr>
+{% for sub in submissions %}
+<tr>
+<td>{{ sub.id }}</td>
+<td>{{ sub.name }}</td>
+<td>{{ sub.email }}</td>
+<td>{{ sub.description }}</td>
+<td>
+{% if sub.file %}
+{% if sub.file.endswith('.mp4') or sub.file.endswith('.mov') %}
+<video width="150" controls>
+    <source src="{{ url_for('static', filename='images/' + sub.file) }}">
+</video>
+{% else %}
+<img src="{{ url_for('static', filename='images/' + sub.file) }}" width="150">
+{% endif %}
+{% else %}N/A{% endif %}
+</td>
+</tr>
+{% endfor %}
+</table>
+
+<a href="{{ url_for('logout') }}">Logout</a>
+</div>
+</body>
+</html>

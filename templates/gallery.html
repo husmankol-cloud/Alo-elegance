@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gallery | Alo Elegance</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+<body>
+
+<header class="navbar">
+    <div class="logo">Alo Elegance</div>
+    <nav>
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('order') }}">Order</a>
+        <a href="{{ url_for('submit_style') }}">Submit Style</a>
+    </nav>
+</header>
+
+<section class="product-grid">
+{% for dress in dresses %}
+<div class="product-card">
+    {% if dress.image.endswith('.mp4') or dress.image.endswith('.mov') %}
+    <video controls>
+        <source src="{{ url_for('static', filename='images/' + dress.image) }}">
+    </video>
+    {% else %}
+    <img src="{{ url_for('static', filename='images/' + dress.image) }}">
+    {% endif %}
+    <h3>{{ dress.caption }}</h3>
+</div>
+{% endfor %}
+</section>
+
+<div id="modal" class="modal">
+  <span class="close">&times;</span>
+  <div class="modal-content" id="modal-content"></div>
+</div>
+
+</body>
+</html>

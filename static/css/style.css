@@ -1,0 +1,226 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Montserrat', sans-serif;
+}
+
+body {
+  background: #111;
+  color: #fff;
+  overflow-x: hidden;
+}
+
+/* NAVBAR */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 5%;
+  background: rgba(34,34,34,0.9);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.navbar .logo {
+  font-size: 28px;
+  font-weight: 700;
+  color: gold;
+}
+.navbar nav a {
+  color: #fff;
+  margin-left: 20px;
+  text-decoration: none;
+  font-weight: 500;
+  transition: 0.3s;
+}
+.navbar nav a:hover {
+  color: gold;
+}
+
+/* HERO SLIDESHOW */
+.hero {
+  height: 75vh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  z-index: 1;
+}
+.hero-slide {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity 1.5s ease-in-out;
+}
+.hero-slide.active {
+  opacity: 1;
+}
+.hero-content {
+  position: relative;
+  z-index: 2;
+  color: #fff;
+}
+.hero-content h1 {
+  font-size: 52px;
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.hero-content p {
+  font-size: 20px;
+  margin-bottom: 20px;
+}
+.hero-content .btn {
+  background: gold;
+  color: #111;
+  padding: 12px 25px;
+  margin: 5px;
+  text-decoration: none;
+  font-weight: bold;
+  transition: 0.3s;
+  border-radius: 5px;
+}
+.hero-content .btn:hover {
+  background: #fff;
+}
+
+/* PRODUCT GRID */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px,1fr));
+  gap: 20px;
+  padding: 50px 5%;
+  perspective: 1000px;
+}
+.product-card {
+  background: #222;
+  padding: 15px;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transform: translateZ(0);
+  transition: transform 0.4s, box-shadow 0.4s;
+}
+.product-card:hover {
+  transform: scale(1.05) rotateY(3deg);
+  box-shadow: 0 10px 20px rgba(0,0,0,0.6);
+}
+.product-card img,
+.product-card video {
+  width: 100%;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+/* CONTACT SECTION */
+.contact-section {
+  padding: 50px 5%;
+  text-align: center;
+  background: #111;
+}
+.contact-section h2 {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: 36px;
+  margin-bottom: 30px;
+  color: gold;
+}
+.contact-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+  gap: 20px;
+}
+.contact-box {
+  background: #222;
+  padding: 20px;
+  border-radius: 10px;
+  transition: 0.3s;
+}
+.contact-box i {
+  font-size: 36px;
+  margin-bottom: 10px;
+  color: gold;
+}
+.contact-box h3 {
+  margin-bottom: 5px;
+}
+.contact-box:hover {
+  background: gold;
+  color: #111;
+}
+
+/* WHATSAPP BUTTON */
+.whatsapp {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #25D366;
+  color: #fff;
+  padding: 15px;
+  border-radius: 50%;
+  font-size: 28px;
+  text-align: center;
+  z-index: 100;
+  transition: 0.3s;
+}
+.whatsapp:hover {
+  transform: scale(1.1);
+}
+
+/* MODAL LIGHTBOX */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 10000;
+  padding-top: 60px;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow:auto;
+  background-color: rgba(0,0,0,0.95);
+  animation: fadeIn 0.5s;
+}
+.modal-content {
+  margin:auto;
+  display:block;
+  width:80%;
+  max-width:900px;
+  animation: scaleUp 0.5s;
+}
+.close {
+  position:absolute;
+  top:30px;
+  right:45px;
+  color:white;
+  font-size:40px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.close:hover {color: gold;}
+
+/* ANIMATIONS */
+@keyframes fadeIn {from {opacity:0;} to {opacity:1;}}
+@keyframes scaleUp {from {transform:scale(0.8);} to {transform:scale(1);}}
+
+footer {
+  text-align:center;
+  padding:20px;
+  background:#222;
+  color:#fff;
+}

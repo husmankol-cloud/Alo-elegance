@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Submit Your Style | Alo Elegance</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header class="navbar">
+    <div class="logo">Alo Elegance</div>
+    <nav>
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('gallery') }}">Gallery</a>
+        <a href="{{ url_for('order') }}">Order</a>
+    </nav>
+</header>
+
+<section class="form-section">
+    <h2>Submit Your Style</h2>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <p style="color:gold; text-align:center;">{{ messages[0] }}</p>
+      {% endif %}
+    {% endwith %}
+    <form action="{{ url_for('submit_style') }}" method="POST" enctype="multipart/form-data">
+        <input type="text" name="name" placeholder="Your Name" required>
+        <input type="email" name="email" placeholder="Your Email" required>
+        <textarea name="description" placeholder="Describe your style" rows="5" required></textarea>
+        <input type="file" name="file">
+        <button type="submit">Submit</button>
+    </form>
+</section>
+
+</body>
+</html>

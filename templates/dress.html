@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ dress.caption }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header>
+    <h1>{{ dress.caption }}</h1>
+</header>
+
+<div class="product-container">
+    {% if dress.image.endswith('.mp4') %}
+    <video controls>
+        <source src="{{ url_for('static', filename='images/' + dress.image) }}" type="video/mp4">
+    </video>
+    {% else %}
+    <img src="{{ url_for('static', filename='images/' + dress.image) }}" alt="{{ dress.caption }}">
+    {% endif %}
+
+    <div class="buttons">
+        <a href="{{ url_for('order') }}"><button>Order This Dress</button></a>
+        <a href="https://wa.me/234XXXXXXXXXX" target="_blank"><button>Order on WhatsApp</button></a>
+    </div>
+</div>
+
+<a href="{{ url_for('index') }}"><button>Back Home</button></a>
+
+</body>
+</html>
