@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Alo Elegance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
 </head>
 <body>
 
@@ -17,71 +17,58 @@
         <a href="{{ url_for('gallery') }}">Gallery</a>
         <a href="{{ url_for('order') }}">Order</a>
         <a href="{{ url_for('submit_style') }}">Submit Style</a>
-        <a href="{{ url_for('login') }}">Admin</a>
     </nav>
 </header>
 
-<section class="hero">
+<section class="hero" style="background: linear-gradient(135deg, #1a1a1a, #2b2b2b);">
     <div class="hero-content">
-        <h1>Luxury African Fashion</h1>
-        <p>Elegant styles crafted with passion</p>
-        <a href="{{ url_for('gallery') }}" class="btn">View Collection</a>
-        <a href="{{ url_for('submit_style') }}" class="btn">Submit Your Style</a>
+        <h1>Welcome to Alo Elegance</h1>
+        <p>Discover beautifully crafted dresses, made just for you.</p>
+        <a href="{{ url_for('gallery') }}" class="btn">View Gallery</a>
+        <a href="{{ url_for('order') }}" class="btn">Place an Order</a>
     </div>
 </section>
 
 <section class="product-grid">
 {% for dress in dresses %}
-<div class="product-card">
+<div class="product-card" onclick="window.location.href='{{ url_for('dress_detail', dress_id=dress.id) }}'">
     {% if dress.image.endswith('.mp4') or dress.image.endswith('.mov') %}
-    <video controls>
+    <video muted loop autoplay>
         <source src="{{ url_for('static', filename='images/' + dress.image) }}">
     </video>
     {% else %}
-    <img src="{{ url_for('static', filename='images/' + dress.image) }}">
+    <img src="{{ url_for('static', filename='images/' + dress.image) }}" alt="{{ dress.caption }}">
     {% endif %}
-    <h3>{{ dress.caption }}</h3>
+    <h3 style="color: gold; text-align:center;">{{ dress.caption }}</h3>
 </div>
+{% else %}
+<p style="text-align:center; padding: 40px; grid-column: 1 / -1; color:#888;">No dresses uploaded yet — check back soon!</p>
 {% endfor %}
 </section>
 
 <section class="contact-section">
-<h2>Contact Us</h2>
-<div class="contact-container">
-    <div class="contact-box">
-        <i class="fas fa-map-marker-alt"></i>
-        <h3>Location</h3>
-        <p>Ibadan, Nigeria</p>
+    <h2>Get In Touch</h2>
+    <div class="contact-container">
+        <div class="contact-box">
+            <h3>📍 Location</h3>
+            <p>Ibadan, Nigeria</p>
+        </div>
+        <div class="contact-box">
+            <h3>📞 Phone / WhatsApp</h3>
+            <p>+234 812 088 0572 </p>
+        </div>
+        <div class="contact-box">
+            <h3>📧 Email</h3>
+            <p>husmankol@gmail.com</p>
+        </div>
     </div>
-    <div class="contact-box">
-        <i class="fab fa-whatsapp"></i>
-        <h3>WhatsApp</h3>
-        <p>+234 812 088 0572</p>
-    </div>
-    <div class="contact-box">
-        <i class="fab fa-instagram"></i>
-        <h3>Instagram</h3>
-        <p>@alo_elegance</p>
-    </div>
-    <div class="contact-box">
-        <i class="fas fa-envelope"></i>
-        <h3>Email</h3>
-        <p>Aloluwayimika@gmail.com</p>
-    </div>
-</div>
 </section>
 
-<a href="https://wa.me/2348120880572" class="whatsapp" target="_blank">
-<i class="fab fa-whatsapp"></i>
-</a>
-
-<div id="modal" class="modal">
-  <span class="close">&times;</span>
-  <div class="modal-content" id="modal-content"></div>
-</div>
+<a href="https://wa.me/2348120880572" target="_blank" class="whatsapp">💬</a>
 
 <footer>
-<p>© 2026 Alo Elegance | All Rights Reserved</p>
+    &copy; 2026 Alo Elegance. All rights reserved.
 </footer>
+
 </body>
 </html>

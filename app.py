@@ -1,175 +1,241 @@
-import os
 from flask import Flask, render_template, request, redirect, url_for, flash, session
-from flask_sqlalchemy import SQLAlchemy
+import sqlite3
+import os
+from functools import wraps
 from werkzeug.utils import secure_filename
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = "supersecretkey123"
+app.secret_key = os.environ.get("SECRET_KEY")
 
-# DATABASE CONFIGURATION
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///alo.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+UPLOAD_FOLDER = os.path.join(app.root_path, "static", "images")
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
 
-# UPLOAD FOLDER
-UPLOAD_FOLDER = 'static/images'
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-ALLOWED_EXTENSIONS = {'png','jpg','jpeg','gif','mp4','mov'}
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
 
-db = SQLAlchemy(app)
+DB_PATH = os.path.join(app.root_path, "instance", "alo_elegance.db")
 
-# DATABASE MODELS
-class Dress(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    image = db.Column(db.String(200), nullable=False)
-    caption = db.Column(db.String(200), nullable=False)
+ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "gif", "mp4", "mov"}
 
-class Order(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(255), nullable=False)
-    email = db.Column(db.String(255), nullable=False)
-    dress = db.Column(db.String(255), nullable=False)
-    quantity = db.Column(db.Integer, nullable=False)
 
-class StyleSubmission(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(255), nullable=False)
-    email = db.Column(db.String(255), nullable=False)
-    description = db.Column(db.Text, nullable=False)
-    file = db.Column(db.String(255), nullable=True)
-
-# --------------------------
-# ADMIN CREDENTIALS
-# --------------------------
-ADMIN_USERNAME = "Adminalo"
-ADMIN_PASSWORD = "Yimikalove12@"
-
-# --------------------------
-# UTILITY FUNCTIONS
-# --------------------------
 def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.',1)[1].lower() in ALLOWED_EXTENSIONS
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
-# --------------------------
-# ROUTES
-# --------------------------
-@app.route('/')
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+    conn = get_db()
+    c = conn.cursor()
+    c.execute("CREATE TABLE IF NOT EXISTS dresses (id INTEGER PRIMARY KEY AUTOINCREMENT, caption TEXT NOT NULL, image TEXT NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL, dress TEXT NOT NULL, quantity INTEGER NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS submissions (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT NOT NULL, description TEXT NOT NULL, file TEXT)")
+    conn.commit()
+    conn.close()
+
+
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not session.get("logged_in"):
+            flash("Please log in to access the admin dashboard.")
+            return redirect(url_for("login"))
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+@app.route("/")
 def index():
-    dresses = Dress.query.all()
-    return render_template('index.html', dresses=dresses)
+    conn = get_db()
+    dresses = conn.execute("SELECT * FROM dresses ORDER BY id DESC").fetchall()
+    conn.close()
+    return render_template("index.html", dresses=dresses)
 
-@app.route('/gallery')
+
+@app.route("/gallery")
 def gallery():
-    dresses = Dress.query.all()
-    return render_template('gallery.html', dresses=dresses)
+    conn = get_db()
+    dresses = conn.execute("SELECT * FROM dresses ORDER BY id DESC").fetchall()
+    conn.close()
+    return render_template("gallery.html", dresses=dresses)
 
-@app.route('/order', methods=['GET','POST'])
+
+@app.route("/dress/<int:dress_id>")
+def dress_detail(dress_id):
+    conn = get_db()
+    dress = conn.execute("SELECT * FROM dresses WHERE id = ?", (dress_id,)).fetchone()
+    conn.close()
+    if dress is None:
+        flash("Dress not found.")
+        return redirect(url_for("gallery"))
+    return render_template("dress.html", dress=dress)
+
+
+@app.route("/order", methods=["GET", "POST"])
 def order():
-    if request.method=='POST':
-        name = request.form.get('name')
-        email = request.form.get('email')
-        dress = request.form.get('dress')
-        quantity = request.form.get('quantity')
-        new_order = Order(name=name,email=email,dress=dress,quantity=quantity)
-        db.session.add(new_order)
-        db.session.commit()
-        flash("Order placed successfully!")
-        return redirect(url_for('index'))
-    dresses = Dress.query.all()
-    return render_template('order.html', dresses=dresses)
+    conn = get_db()
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        dress_choice = request.form.get("dress", "").strip()
+        quantity = request.form.get("quantity", "").strip()
 
-@app.route('/submit_style', methods=['GET','POST'])
+        if not name or not email or not dress_choice or not quantity:
+            flash("Please fill in all fields.")
+            conn.close()
+            return redirect(url_for("order"))
+
+        if "@" not in email or "." not in email:
+            flash("Please enter a valid email address.")
+            conn.close()
+            return redirect(url_for("order"))
+
+        if not quantity.isdigit() or int(quantity) < 1:
+            flash("Quantity must be a number of at least 1.")
+            conn.close()
+            return redirect(url_for("order"))
+
+        conn.execute("INSERT INTO orders (name, email, dress, quantity) VALUES (?, ?, ?, ?)", (name, email, dress_choice, quantity))
+        conn.commit()
+        conn.close()
+        flash(f"Thank you {name}! Your order for '{dress_choice}' has been received.")
+        return redirect(url_for("order"))
+
+    dresses = conn.execute("SELECT * FROM dresses ORDER BY id DESC").fetchall()
+    conn.close()
+    return render_template("order.html", dresses=dresses)
+
+
+@app.route("/submit-style", methods=["GET", "POST"])
 def submit_style():
-    if request.method=='POST':
-        name = request.form.get('name')
-        email = request.form.get('email')
-        description = request.form.get('description')
-        file = request.files.get('file')
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        description = request.form.get("description", "").strip()
+        file = request.files.get("file")
+
+        if not name or not email or not description:
+            flash("Please fill in your name, email and description.")
+            return redirect(url_for("submit_style"))
+
+        if "@" not in email or "." not in email:
+            flash("Please enter a valid email address.")
+            return redirect(url_for("submit_style"))
+
         filename = None
-        if file and allowed_file(file.filename):
+        if file and file.filename != "":
+            if not allowed_file(file.filename):
+                flash("Only image and video files are allowed (jpg, png, mp4, mov).")
+                return redirect(url_for("submit_style"))
             filename = secure_filename(file.filename)
-            file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
-        submission = StyleSubmission(name=name,email=email,description=description,file=filename)
-        db.session.add(submission)
-        db.session.commit()
-        flash("Style submitted successfully!")
-        return redirect(url_for('index'))
-    return render_template('submit_style.html')
+            file.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
 
-# --------------------------
-# ADMIN LOGIN & LOGOUT
-# --------------------------
-@app.route('/login', methods=['GET','POST'])
+        conn = get_db()
+        conn.execute("INSERT INTO submissions (name, email, description, file) VALUES (?, ?, ?, ?)", (name, email, description, filename))
+        conn.commit()
+        conn.close()
+
+        flash(f"Thanks {name}! Your style submission has been received.")
+        return redirect(url_for("submit_style"))
+
+    return render_template("submit_style.html")
+
+
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    if request.method=='POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
+    if session.get("logged_in"):
+        return redirect(url_for("admin"))
+    if request.method == "POST":
+        username = request.form.get("username")
+        password = request.form.get("password")
         if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
-            session['admin'] = True
-            flash("Login successful!")
-            return redirect(url_for('admin'))
+            session["logged_in"] = True
+            flash(f"Welcome back, {username}!")
+            return redirect(url_for("admin"))
         else:
-            flash("Invalid credentials. Please try again.")
-            return redirect(url_for('login'))
-    return render_template('login.html')
+            flash("Wrong username or password.")
+    return render_template("login.html")
 
-@app.route('/logout')
+
+@app.route("/logout")
 def logout():
-    session.pop('admin', None)
-    flash("Logged out successfully.")
-    return redirect(url_for('index'))
+    session.clear()
+    flash("You have been logged out.")
+    return redirect(url_for("login"))
 
-# --------------------------
-# PROTECT ADMIN ROUTES
-# --------------------------
-@app.before_request
-def restrict_admin():
-    protected_routes = ['admin', 'upload', 'delete_dress']
-    if request.endpoint in protected_routes:
-        if not session.get('admin'):
-            flash("Please log in as admin to access this page.")
-            return redirect(url_for('login'))
 
-# --------------------------
-# ADMIN DASHBOARD
-# --------------------------
-@app.route('/admin')
+@app.route("/admin")
+@login_required
 def admin():
-    dresses = Dress.query.all()
-    orders = Order.query.all()
-    submissions = StyleSubmission.query.all()
-    return render_template('admin.html', dresses=dresses, orders=orders, submissions=submissions)
+    conn = get_db()
+    dresses = conn.execute("SELECT * FROM dresses ORDER BY id DESC").fetchall()
+    orders = conn.execute("SELECT * FROM orders ORDER BY id DESC").fetchall()
+    submissions = conn.execute("SELECT * FROM submissions ORDER BY id DESC").fetchall()
+    conn.close()
+    return render_template("admin.html", dresses=dresses, orders=orders, submissions=submissions)
 
-@app.route('/upload', methods=['POST'])
+
+@app.route("/upload", methods=["POST"])
+@login_required
 def upload():
-    file = request.files.get('file')
-    caption = request.form.get('caption')
-    if not file or not allowed_file(file.filename):
-        flash("Invalid file")
-        return redirect(url_for('admin'))
+    file = request.files.get("file")
+    caption = request.form.get("caption", "").strip()
+
+    if not file or file.filename == "":
+        flash("No file selected.")
+        return redirect(url_for("admin"))
+
+    if not caption:
+        flash("Please enter a caption.")
+        return redirect(url_for("admin"))
+
+    if not allowed_file(file.filename):
+        flash("Only image and video files are allowed (jpg, png, mp4, mov).")
+        return redirect(url_for("admin"))
+
     filename = secure_filename(file.filename)
-    file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
-    new_dress = Dress(image=filename, caption=caption)
-    db.session.add(new_dress)
-    db.session.commit()
-    flash("Upload successful")
-    return redirect(url_for('admin'))
+    file.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
 
-@app.route('/delete/<int:id>', methods=['POST'])
+    conn = get_db()
+    conn.execute("INSERT INTO dresses (caption, image) VALUES (?, ?)", (caption, filename))
+    conn.commit()
+    conn.close()
+
+    flash(f"'{caption}' uploaded successfully!")
+    return redirect(url_for("admin"))
+
+
+@app.route("/delete/<int:id>", methods=["POST"])
+@login_required
 def delete_dress(id):
-    dress = Dress.query.get_or_404(id)
-    file_path = os.path.join(app.config['UPLOAD_FOLDER'], dress.image)
-    if os.path.exists(file_path):
-        os.remove(file_path)
-    db.session.delete(dress)
-    db.session.commit()
-    flash("Deleted successfully")
-    return redirect(url_for('admin'))
+    conn = get_db()
+    dress = conn.execute("SELECT * FROM dresses WHERE id = ?", (id,)).fetchone()
+    if dress:
+        file_path = os.path.join(app.config["UPLOAD_FOLDER"], dress["image"])
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        conn.execute("DELETE FROM dresses WHERE id = ?", (id,))
+        conn.commit()
+        flash(f"'{dress['caption']}' deleted.")
+    conn.close()
+    return redirect(url_for("admin"))
 
-# --------------------------
-# RUN APP
-# --------------------------
-if __name__=="__main__":
-    with app.app_context():
-        db.create_all()
-    app.run(debug=True)
+
+@app.errorhandler(413)
+def file_too_large(e):
+    flash("File is too large. Maximum size is 20MB.")
+    return redirect(request.referrer or url_for("index"))
+
+
+if __name__ == "__main__":
+    init_db()
+    app.run(host="0.0.0.0", port=5000, debug=True)
